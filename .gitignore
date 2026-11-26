@@ -1,0 +1,20 @@
+# Fichiers générés par la compilation (recréés par Visual Studio / dotnet build)
+bin/
+obj/
+publication/
+
+# Fichiers propres au poste de travail (Visual Studio)
+.vs/
+*.user
+*.suo
+
+# Paramètres locaux de l'application (ne sont jamais dans le projet, par sécurité)
+parametres.json
+
+# Sauvegardes de base de données
+*.bak
+*.trn
+
+# Divers
+Thumbs.db
+desktop.ini

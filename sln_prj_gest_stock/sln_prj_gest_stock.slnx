@@ -1,0 +1,4 @@
+<!-- Solution Visual Studio : regroupe le(s) projet(s). Ouvrir ce fichier pour travailler sur l'application. -->
+<Solution>
+  <Project Path="sln_prj_gest_stock.csproj" />
+</Solution>

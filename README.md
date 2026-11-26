@@ -43,12 +43,19 @@ Pour une autre instance : lien **« Paramètres de connexion »** sur l'écran d
 
 ## 3. Comptes de démonstration
 
-| Identifiant | Mot de passe | Rôle | Remarque |
-|---|---|---|---|
-| `admin` | `Admin2026` | Administrateur | mot de passe provisoire : changement exigé à la 1re connexion |
-| `magasinier` | `Magasin2026` | Magasinier | saisie articles / entrées / sorties / référentiels |
-| `consultant` | `Consult2026` | Consultant | lecture seule : tableau de bord, stock, historique |
-| `stagiaire` | `Stage2026x` | Consultant | compte **désactivé** (pour montrer le refus) |
+Aucun mot de passe n'est écrit dans le projet : ils sont **générés aléatoirement à l'installation**
+et affichés **une seule fois** — à la fin de `installer_base.ps1`, ou dans l'onglet *Messages* de SSMS
+après les scripts 05 et 06. Notez-les à ce moment-là.
+
+| Identifiant | Rôle | Remarque |
+|---|---|---|
+| `admin` | Administrateur | mot de passe provisoire : changement exigé à la 1re connexion |
+| `magasinier` | Magasinier | saisie articles / entrées / sorties / référentiels |
+| `consultant` | Consultant | lecture seule : tableau de bord, stock, historique |
+| `stagiaire` | Consultant | compte **désactivé** (pour montrer le refus de connexion) |
+
+Mot de passe perdu : un administrateur en attribue un nouveau (écran *Utilisateurs* → « Mot de passe… »),
+ou réinstallez la base.
 
 ## 4. Ce qui a été ajouté par rapport à la première version
 
@@ -87,16 +94,84 @@ Chaque fenêtre et chaque page a un fichier `.Designer.cs` (méthode `Initialize
 
 Les grilles se remplissent à l'exécution : dans le Concepteur elles affichent « Grille de données — remplie à l'exécution ».
 
-## 6. Structure
+## 6. Arborescence du projet
+
+Chaque écran est composé de `X.cs` (logique), `X.Designer.cs` (disposition, Concepteur) et `X.resx` (ressources).
 
 ```
-database/            scripts SQL 01 → 06 + installer_base.ps1
-sln_prj_gest_stock/
-  Config/            paramètres de connexion
-  Data/              accès SQL (procédures stockées) + traduction des erreurs
-  Securite/          session de l'utilisateur connecté
-  Ui/                thème, composants (boutons, champs, cartes, grilles, graphique…)
-  Formulaires/       connexion, fenêtre principale, mot de passe, paramètres
-  Pages/             tableau de bord, stock, historique, articles, entrées, sorties, référentiels, admin
-_ancien/             première version (scripts et formulaires)
+gestion-stock/
+├── README.md                              ← ce fichier
+├── .gitignore                             ← fichiers exclus de Git (bin, obj, .vs…)
+│
+├── database/                              ← SCRIPTS SQL SERVER (à exécuter dans l'ordre)
+│   ├── 01_base_et_tables.sql              ← création de la base et des 11 tables
+│   ├── 02_fonctions_et_vues.sql           ← fonctions (stock, hachage) et 13 vues de calcul
+│   ├── 03_triggers.sql                    ← 4 triggers : stock jamais négatif, dernier admin protégé
+│   ├── 04_procedures_metier.sql           ← procédures CRUD (articles, entrées, sorties…)
+│   ├── 05_procedures_securite.sql         ← connexion, verrouillage, comptes, compte admin initial
+│   ├── 06_jeu_essai.sql                   ← données et comptes de démonstration (pas en production)
+│   ├── 07_securite_production.sql         ← rôle SQL aux droits minimaux (production)
+│   └── installer_base.ps1                 ← installe 01 → 06 en une commande
+│
+├── docs/                                  ← DOCUMENTATION (PDF)
+│   ├── 1_Presentation_du_projet.pdf       ← architecture, base, rôle de chaque fichier
+│   └── 2_Deploiement_securise.pdf         ← mise en production pas à pas
+│
+├── sln_prj_gest_stock/                    ← APPLICATION C# (Windows Forms, .NET 10)
+│   ├── sln_prj_gest_stock.slnx            ← solution à ouvrir dans Visual Studio
+│   ├── sln_prj_gest_stock.csproj          ← projet (.NET 10, Microsoft.Data.SqlClient)
+│   ├── Program.cs                         ← point d'entrée : connexion → fenêtre principale
+│   │
+│   ├── Config/
+│   │   └── ParametresConnexion.cs         ← serveur, base, authentification (parametres.json)
+│   ├── Data/
+│   │   ├── Db.cs                          ← accès SQL : procédures stockées et vues
+│   │   ├── ErreurSql.cs                   ← erreurs SQL traduites en messages clairs
+│   │   └── LocalDb.cs                     ← démarrage fiable de LocalDB (développement)
+│   ├── Securite/
+│   │   └── Session.cs                     ← utilisateur connecté et ses droits
+│   │
+│   ├── Formulaires/                       ← LES FENÊTRES
+│   │   ├── FrmConnexion                   ← écran de connexion
+│   │   ├── FrmPrincipal                   ← fenêtre principale (menu, en-tête, pages)
+│   │   ├── FrmParametresConnexion         ← choix et test du serveur SQL
+│   │   ├── FrmMotDePasse                  ← changement de mot de passe
+│   │   └── DialogueMotDePasseProvisoire   ← mot de passe provisoire (administrateur)
+│   │
+│   ├── Pages/                             ← LES ÉCRANS DU MENU
+│   │   ├── PageBase.cs                    ← base commune de toutes les pages
+│   │   ├── PageTableauBord                ← tableau de bord (indicateurs, graphique)
+│   │   ├── PageStock                      ← état du stock
+│   │   ├── PageMouvements                 ← historique des entrées / sorties
+│   │   ├── PageArticles                   ← gestion des articles
+│   │   ├── PageEntrees                    ← réceptions fournisseurs
+│   │   ├── PageSorties                    ← livraisons aux dépôts
+│   │   ├── SelecteurArticle.cs            ← aide à la saisie d'un article
+│   │   ├── PageReferentiels               ← onglets des 4 référentiels
+│   │   ├── VueReferentiel.cs              ← logique commune des référentiels
+│   │   ├── VueCasiers                     ← casiers
+│   │   ├── VueFournisseurs                ← fournisseurs
+│   │   ├── VueDepots                      ← dépôts
+│   │   ├── VueVehicules                   ← véhicules
+│   │   ├── PageUtilisateurs               ← comptes (administrateur)
+│   │   └── PageJournal                    ← journal des connexions (administrateur)
+│   │
+│   └── Ui/                                ← L'APPARENCE
+│       ├── Theme.cs                       ← couleurs, polices, mise à l'échelle, icônes
+│       ├── FenetreSansBordure.cs          ← base des fenêtres sans barre Windows
+│       ├── Boite                          ← boîtes de message
+│       └── Controles/                     ← composants réutilisables
+│           ├── BoutonModerne.cs           ← bouton arrondi
+│           ├── ChampTexte.cs              ← zone de saisie
+│           ├── ChampHote.cs               ← liste déroulante, sélecteur de date
+│           ├── Cartes.cs                  ← cartes, indicateurs, bandeaux, champs de formulaire
+│           ├── Navigation.cs              ← menu latéral, onglets, logo, en-tête
+│           ├── Presentation.cs            ← panneau de connexion, état du serveur
+│           ├── Grille.cs                  ← grille de données stylée
+│           ├── GraphiqueBarres.cs         ← histogramme du tableau de bord
+│           └── Toast.cs                   ← notification temporaire
+│
+└── _ancien/                               ← première version du projet (pour comparaison)
+    ├── app/                               ← anciens formulaires WinForms
+    └── sql/                               ← anciens scripts SQL
 ```

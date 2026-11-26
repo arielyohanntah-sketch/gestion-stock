@@ -39,6 +39,7 @@ $scripts = @(
 )
 if (-not $SansJeuEssai) { $scripts += "06_jeu_essai.sql" }
 
+$comptes = @()   # comptes et mots de passe générés, affichés à la fin
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("gestion_stock_" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $temp | Out-Null
 
@@ -62,6 +63,8 @@ try {
             exit 1
         }
         Write-Host "OK" -ForegroundColor Green
+        # Les scripts affichent les mots de passe générés sur des lignes commençant par « >> »
+        $comptes += @($sortie | Where-Object { "$_" -like '>>*' } | ForEach-Object { "$_".Substring(3) })
     }
 }
 finally {
@@ -70,4 +73,8 @@ finally {
 
 Write-Host ""
 Write-Host "Base '$Base' installée sur '$Serveur'." -ForegroundColor Green
-Write-Host "Comptes de connexion : voir README.md"
+if ($comptes.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Comptes créés (mots de passe générés aléatoirement, affichés UNE seule fois — notez-les) :" -ForegroundColor Yellow
+    $comptes | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+}

@@ -91,18 +91,30 @@ INSERT INTO dbo.sortie_vehicule (id_sortie, numero_vehicule) VALUES
  (14, N'10507-7'), (14, N'10845');
 GO
 
--- Comptes de démonstration (mots de passe : voir README.md)
-DECLARE @id INT;
+-- Comptes de démonstration. Aucun mot de passe n'est écrit dans ce script :
+-- ils sont générés aléatoirement et affichés UNE fois à l'installation
+-- (onglet « Messages » de SSMS, ou à la fin de installer_base.ps1).
+DECLARE @id INT, @mdp NVARCHAR(20);
+
+SET @mdp = CONCAT(N'Gs', LEFT(REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N''), 8), ABS(CHECKSUM(NEWID())) % 90 + 10);
 EXEC dbo.usp_utilisateur_creer @login = N'magasinier', @nom_complet = N'Magasinier (démo)',
-     @code_role = N'MAGASINIER', @mot_de_passe = N'Magasin2026', @doit_changer_mdp = 0,
+     @code_role = N'MAGASINIER', @mot_de_passe = @mdp, @doit_changer_mdp = 0,
      @id_utilisateur = @id OUTPUT;
+PRINT N'>> Compte magasinier : mot de passe ' + @mdp;
+
+SET @mdp = CONCAT(N'Gs', LEFT(REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N''), 8), ABS(CHECKSUM(NEWID())) % 90 + 10);
 EXEC dbo.usp_utilisateur_creer @login = N'consultant', @nom_complet = N'Consultant (démo)',
-     @code_role = N'CONSULTANT', @mot_de_passe = N'Consult2026', @doit_changer_mdp = 0,
+     @code_role = N'CONSULTANT', @mot_de_passe = @mdp, @doit_changer_mdp = 0,
      @id_utilisateur = @id OUTPUT;
+PRINT N'>> Compte consultant : mot de passe ' + @mdp;
+
+-- Compte volontairement désactivé (pour montrer le refus de connexion)
+SET @mdp = CONCAT(N'Gs', LEFT(REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N''), 8), ABS(CHECKSUM(NEWID())) % 90 + 10);
 EXEC dbo.usp_utilisateur_creer @login = N'stagiaire', @nom_complet = N'Compte désactivé (démo)',
-     @code_role = N'CONSULTANT', @mot_de_passe = N'Stage2026x', @doit_changer_mdp = 1,
+     @code_role = N'CONSULTANT', @mot_de_passe = @mdp, @doit_changer_mdp = 1,
      @id_utilisateur = @id OUTPUT;
 UPDATE dbo.utilisateur SET actif = 0 WHERE login = N'stagiaire';
+PRINT N'>> Compte stagiaire (désactivé) : mot de passe ' + @mdp;
 GO
 
 -- ---------------------------------------------------------------------

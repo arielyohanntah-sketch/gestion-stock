@@ -351,19 +351,25 @@ GO
 
 -- ---------------------------------------------------------------------
 --  6. COMPTE ADMINISTRATEUR INITIAL
---     Mot de passe provisoire : voir README.md (changement exigé à la
---     première connexion).
+--     Aucun mot de passe n'est écrit dans ce script : un mot de passe
+--     provisoire ALÉATOIRE est généré à l'installation et affiché UNE fois
+--     (onglet « Messages » de SSMS, ou à la fin de installer_base.ps1).
+--     Il doit être changé à la première connexion.
 -- ---------------------------------------------------------------------
 
 IF NOT EXISTS (SELECT 1 FROM dbo.utilisateur WHERE code_role = N'ADMIN')
 BEGIN
     DECLARE @id INT;
+    -- « Gs » + 8 caractères aléatoires + 2 chiffres : respecte toujours la politique (lettre + chiffre, 8+ caractères)
+    DECLARE @mdp NVARCHAR(20) = CONCAT(N'Gs', LEFT(REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N''), 8),
+                                       ABS(CHECKSUM(NEWID())) % 90 + 10);
     EXEC dbo.usp_utilisateur_creer
          @login            = N'admin',
          @nom_complet      = N'Administrateur',
          @code_role        = N'ADMIN',
-         @mot_de_passe     = N'Admin2026',
+         @mot_de_passe     = @mdp,
          @doit_changer_mdp = 1,
          @id_utilisateur   = @id OUTPUT;
+    PRINT N'>> Compte admin créé. Mot de passe provisoire : ' + @mdp + N'  (à changer à la première connexion)';
 END;
 GO
